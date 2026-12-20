@@ -347,9 +347,14 @@ static Snap *capture(void)
     return s;
 }
 
+static int chainBase = -1;   /* instantane du dernier retour arriere, tant que le joueur n'a rien commande */
+
 static void pushSnap(Snap *s)
 {
-    if (nhist == MAXHIST) { freeSnap(hist[0]); memmove(hist, hist + 1, sizeof(Snap *) * (MAXHIST - 1)); nhist--; }
+    if (nhist == MAXHIST) {
+        freeSnap(hist[0]); memmove(hist, hist + 1, sizeof(Snap *) * (MAXHIST - 1)); nhist--;
+        if (chainBase >= 0) chainBase--;
+    }
     hist[nhist++] = s;
 }
 
@@ -447,38 +452,64 @@ static void restore(const Snap *t)
 
 /* ------------------------------------------------------------------ */
 static int keyWasDown, lastLevel = -12345, undos;
-static int justRestored = -1;   /* instantane auquel on vient de revenir */
 
+/* le joueur donne-t-il un ordre (deplacement, changement de personnage, souris) ? */
+static int playerInput(void)
+{
+    static const int keys[] = { VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_NUMPAD2, VK_NUMPAD4, VK_NUMPAD6,
+        VK_NUMPAD8, VK_RETURN, VK_SPACE, VK_LBUTTON, VK_RBUTTON, 'W', 'A', 'S', 'D' };
+    for (U i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+        if (GetAsyncKeyState(keys[i]) & 0x8000) return 1;
+    return 0;
+}
 
 static void tick(void)
 {
     if (G(O_VGAMEPHASE) != 1) return;
     int level = G(O_VCURRENTLEVEL);
-    if (level != lastLevel) { clearHist(); lastLevel = level; logf("niveau %d", level); }
+    if (level != lastLevel) { clearHist(); chainBase = -1; lastLevel = level; logf("niveau %d", level); }
+    if (!nhist) chainBase = -1;
 
+    static int refreshTick;
     if (atRest() && (!nhist || !sameLogicalLive(hist[nhist - 1]))) {
         Snap *s = capture();
-        if (s) { pushSnap(s); justRestored = -1; }
+        if (s) pushSnap(s);
+        refreshTick = 0;
+    } else if (nhist == 1 && chainBase < 0 && atRest() && ++refreshTick >= 15) {
+        /* premier etat du niveau : il a ete pris pendant le survol d'introduction (camera vue
+           du dessus). Tant que rien n'a change, on le remplace par l'etat actuel pour que U
+           ramene a la camera normale et non au survol. */
+        refreshTick = 0;
+        Snap *s = capture();
+        if (s) { freeSnap(hist[0]); hist[0] = s; }
     }
-    /* le joueur se deplace a nouveau : un U reviendra au debut de ce deplacement */
-    for (int p = 1; p < 5; p++) if (A(O_APLAYEREXISTS, p) && A(O_APLAYERMOVING, p)) justRestored = -1;
 
     HWND fg = GetForegroundWindow(); DWORD pid = 0;
     if (fg) GetWindowThreadProcessId(fg, &pid);
     int fgOk = pid == GetCurrentProcessId();
+    /* le joueur reprend la main : la serie de retours arriere est terminee */
+    if (fgOk && chainBase >= 0 && playerInput()) chainBase = -1;
+
     int down = (GetAsyncKeyState(UNDO_VK) & 0x8000) != 0;
     int pressed = down && !keyWasDown && fgOk;
     keyWasDown = down;
     if (!pressed) return;
     if (!nhist || G(O_VLEVELCOMPLETED) > 1) { MessageBeep(MB_ICONHAND); return; }
 
-    int target = (atRest() && sameLogicalLive(hist[nhist - 1])) ? nhist - 2 : nhist - 1;
-    /* deja revenu ici sans bouger (ex. tue aussitot par un missile) : on remonte d'un cran */
-    if (justRestored == nhist - 1) target = nhist - 2;
-    if (target < 0) { MessageBeep(MB_ICONHAND); return; }
+    int target;
+    if (chainBase >= 0 && chainBase < nhist) {
+        /* U enchaines : toujours un cran plus loin que le precedent, quoi qu'il se soit passe
+           entre-temps (mort, missile, objets qui bougent tout seuls) */
+        target = chainBase - 1;
+        if (target < 0) target = 0;   /* deja au debut : on y revient encore */
+    } else {
+        target = (atRest() && sameLogicalLive(hist[nhist - 1])) ? nhist - 2 : nhist - 1;
+        if (target < 0) { MessageBeep(MB_ICONHAND); return; }
+    }
     restore(hist[target]);
     while (nhist - 1 > target) freeSnap(hist[--nhist]);
-    justRestored = target;
+    if (target == 0 && chainBase == 0) MessageBeep(MB_ICONHAND);   /* debut du niveau atteint */
+    chainBase = target;
     undos++;
     logf("retour arriere -> etat %d (objets suivis : %d)", target, nreg);
 }

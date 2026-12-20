@@ -21,7 +21,7 @@ Tout l'état du niveau est mémorisé :
 - plaques de bois disparues ;
 - objets ramassés (cristaux, pièces), boutons et barrières.
 
-Si tu meurs (par exemple touché par un missile), appuie sur U une fois de plus pour revenir avant le danger.
+Les appuis enchaînés sur U reculent toujours d'un cran de plus, même juste après une mort (par exemple touché par un missile) ou si des objets ont bougé tout seuls entre-temps. La série s'arrête dès que tu reprends la main (flèches, Entrée, Espace, souris). Au début du niveau, un bip grave retentit et la caméra reste normale (pas de retour au survol d'introduction).
 
 ### Installation
 
@@ -71,7 +71,7 @@ The whole level state is saved:
 - vanished wooden floating planks;
 - collected items (crystals, coins), buttons and gates.
 
-If you die (for instance hit by a missile), press U once more to go back before the danger.
+Repeated U presses always go one step further back, even right after dying (e.g. hit by a missile) or if objects moved on their own in between. The chain ends as soon as you take control again (arrows, Enter, Space, mouse). At the start of the level a low beep sounds and the camera stays normal (no return to the intro fly-over).
 
 ### Installation
 
@@ -107,6 +107,11 @@ A log is written to `wsw_undo.log` in the game folder.
 - À chaque changement d'état au repos, elle mémorise les tableaux numériques du jeu, une liste de variables et les objets 3D (jusqu'à 600 pas). U restaure l'instantané précédent.
 
 A proxy `dinput.dll` loads with the game, locates the Blitz3D game module in memory, hooks 259 engine calls to track 3D entities (hiding them instead of freeing them), snapshots the level state at rest (up to 600 steps), and restores it on U.
+
+## Versions
+
+- **2.1** : U enchaînés toujours un cran plus loin ; début de niveau sans le survol d'introduction. / Chained U always goes further back; level start without the intro fly-over.
+- **2.0** : première version publique. / First public version.
 
 ## Compilation / Building
 
