@@ -1,0 +1,4 @@
+LIBRARY dinput
+EXPORTS
+DirectInputCreateEx=DirectInputCreateEx@20
+DirectInputCreateA=DirectInputCreateA@16
