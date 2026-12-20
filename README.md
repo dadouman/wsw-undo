@@ -46,7 +46,7 @@ Un journal est écrit dans `wsw_undo.log`, dans le dossier du jeu.
 
 - Testé avec la version PC complète de Wonderland Secret Worlds sous Windows 10/11.
 - Le mod vérifie qu'il reconnaît bien le jeu avant d'agir. Sinon, il ne fait rien.
-- Certains antivirus peuvent se méfier d'une DLL qui modifie un jeu en mémoire. Le code source complet est dans ce dépôt.
+- Analyse VirusTotal de `dinput.dll` v2.1 : [rapport](https://www.virustotal.com/gui/file/cdf8ef697312b63e77ca235a6f2b79e3adfe26924eaf9f5d5a28e1fcb7ec641d). Un seul moteur sur 48 (Cynet, détection par apprentissage automatique) la signale : c'est une fausse alerte liée à la technique du mod (DLL proxy, modification du jeu en mémoire, lecture de la touche U). Le code source complet est dans ce dépôt.
 
 ### Variante sans installation
 
@@ -96,7 +96,7 @@ A log is written to `wsw_undo.log` in the game folder.
 
 - Tested with the full PC version of Wonderland Secret Worlds on Windows 10/11.
 - The mod checks that it recognizes the game before doing anything; otherwise it stays inactive.
-- Some antivirus software may flag a DLL that patches a game in memory. The full source code is in this repository.
+- VirusTotal scan of `dinput.dll` v2.1: [report](https://www.virustotal.com/gui/file/cdf8ef697312b63e77ca235a6f2b79e3adfe26924eaf9f5d5a28e1fcb7ec641d). Only 1 engine out of 48 (Cynet, machine-learning detection) flags it: a false positive caused by how the mod works (proxy DLL, in-memory game patching, reading the U key). The full source code is in this repository.
 
 ---
 
